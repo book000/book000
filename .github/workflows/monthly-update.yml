@@ -5,6 +5,11 @@ on:
     - cron: '0 0 1 * *' # Run at 00:00 UTC on the 1st of every month
   workflow_dispatch:
 
+# 最小権限: checkout に contents の読み取り、issue 作成に issues の書き込みのみ付与する
+permissions:
+  contents: read
+  issues: write
+
 jobs:
   job:
    runs-on: ubuntu-latest
