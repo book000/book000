@@ -8,11 +8,11 @@ book000 (Tomachi) の GitHub プロフィールリポジトリ。ユーザー名
 - GitHub metrics SVG (`github-metrics.svg`) の毎時自動更新
 - monthly update issue の毎月自動作成 (book000 / tomacheese / jaoafa の Renovate PR 一覧の収集処理を含む)
 
-`package.json` 等のパッケージ定義はなく、処理はすべて GitHub Actions 上の Bash + `gh` + `jq` で実行される。
+`package.json` 等のパッケージ定義はなく、GitHub Actions のワークフローの処理はすべて Bash + `gh` + `jq` で実行される。`codemods/` には他リポジトリ向けの手動実行用 Python 3 スクリプトがあるが、ワークフローには含まれない。
 
 ## 開発コマンド
 
-ローカルビルド/テストは存在しない。動作確認はワークフローの手動実行で行う。
+ワークフローにローカルビルド/テストは存在しない。動作確認はワークフローの手動実行で行う。`codemods/` のみ unittest がある。
 
 ```bash
 gh workflow run metrics.yml         # metrics SVG 更新を手動実行
@@ -23,6 +23,12 @@ gh workflow run monthly-update.yml  # monthly update issue 作成を手動実行
 
 - YAML: 構文確認 (GitHub Actions の標準構造に従う)
 - Bash: `shellcheck` で構文確認
+- Python (`codemods/`): 下記のテストと flake8
+
+```bash
+python3 -m unittest discover -s codemods/remove-corepack -v
+flake8 codemods --count --select=E1,E2,E3,E4,E7,E9,W1,W2,W3,W4,W5,F63,F7,F82 --show-source --statistics
+```
 
 ## アーキテクチャと主要ファイル
 
@@ -31,6 +37,11 @@ gh workflow run monthly-update.yml  # monthly update issue 作成を手動実行
 ├── README.md                          # プロフィール表示 (MIT ライセンスで公開)
 ├── github-metrics.svg                 # metrics SVG (自動生成・手動編集禁止)
 ├── LICENSE                            # MIT License
+├── codemods/
+│   └── remove-corepack/               # corepack を pnpm 公式イメージへ置き換える codemod (手動実行)
+│       ├── remove_corepack.py         # 本体 (Python 3 標準ライブラリのみ)
+│       ├── test_remove_corepack.py    # unittest
+│       └── README.md                  # 使い方と変換ルール
 └── .github/
     ├── workflows/
     │   ├── metrics.yml                # metrics SVG を毎時生成・コミット
@@ -40,6 +51,7 @@ gh workflow run monthly-update.yml  # monthly update issue 作成を手動実行
 ```
 
 - **metrics.yml**: `book000/metrics@master` (lowlighter/metrics ベース) で SVG を生成。`output_action: none` で生成し後続ステップが手動コミットする (Docker イメージに git が無いため)。`github-actions[bot]` の push では再実行しない (`if` 条件で無限ループを回避)。認証は `secrets.METRICS_TOKEN`、コミット/ push は `github.token`。
+- **codemods/remove-corepack**: 他リポジトリの Dockerfile / devcontainer.json から corepack を取り除き、pnpm 公式イメージ (`ghcr.io/pnpm/pnpm`) を使う形に変換する。GitHub Actions では実行せず手動で `python3 codemods/remove-corepack/remove_corepack.py [--dry-run] <対象リポジトリのディレクトリ>` を実行する。
 - **monthly-update.yml**: 毎月 1 日に実行。次の PR 番号を計算 (既存 issue/PR 番号のギャップを探索、最大 50 回試行) し、`update-template.md` のプレースホルダーを `sed` で置換して issue を作成する。
 
 ## コーディング規約
@@ -49,6 +61,7 @@ gh workflow run monthly-update.yml  # monthly update issue 作成を手動実行
 - **ブランチ**: [Conventional Branch](https://conventional-branch.github.io) 短縮形。例: `feat/add-monthly-update`
 - **コード内コメント**: 日本語。**エラーメッセージ**: 英語。
 - **YAML**: インデントはスペース 2 個。
+- **Python** (`codemods/` のみ): インデントはスペース 4 個。コメントは日本語、エラーメッセージは英語。
 - **Bash**: GitHub Actions の `run` で実行するため shebang 不要。`set -e` 等のエラーハンドリングを設定。GitHub Actions の変数は `${{ }}`、Bash 変数は `$変数名` で参照。
 
 ## 変更時の注意 (リポジトリ固有)

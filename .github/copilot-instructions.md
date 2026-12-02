@@ -1,12 +1,13 @@
 # Copilot code review instructions
 
-book000 (Tomachi) の GitHub プロフィールリポジトリ。`README.md` がプロフィールページに表示される。アプリケーションコードはなく、変更対象はほぼ GitHub Actions ワークフロー (Bash + `gh` + `jq`)、`README.md`、`.github/update-template.md`。
+book000 (Tomachi) の GitHub プロフィールリポジトリ。`README.md` がプロフィールページに表示される。アプリケーションコードはなく、変更対象はほぼ GitHub Actions ワークフロー (Bash + `gh` + `jq`)、`README.md`、`.github/update-template.md`。例外として `codemods/` に他リポジトリ向けの手動実行用 Python 3 スクリプト (標準ライブラリのみ、unittest 付き) があり、ワークフローには含まれない。
 
 ## 規約 (レビューで確認する点)
 
 - コミットメッセージは Conventional Commits (`<type>(<scope>): <description>`、description は日本語)。
 - 日本語と英数字の間には半角スペースを入れる。コード内コメントは日本語、エラーメッセージは英語。
 - YAML はインデント 2 スペース。
+- Python (`codemods/` のみ): インデント 4 スペース、コメントは日本語、エラーメッセージは英語。テスト (`python3 -m unittest discover -s codemods/remove-corepack`) が通るか確認する。
 - Bash: エラーハンドリング (`set -e` 等) が設定されているか確認する。GitHub Actions 変数は `${{ }}`、Bash 変数は `$名前` で参照する。
 
 ## 重点的に指摘すべき点
